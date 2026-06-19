@@ -1,0 +1,344 @@
+import { useState, useEffect } from "react";
+import {
+  Flame, Trophy, Gift, Crown, Dumbbell, Activity, ChevronLeft, Check, Lock,
+  Sparkles, User, Home, Award, CircleUser, Heart, Zap, Wind
+} from "lucide-react";
+
+/* ---------------------------------------------------------
+   FOTOS REALES (Unsplash Source — uso libre, sin licencia)
+--------------------------------------------------------- */
+function photo(query, seed) {
+  return `https://source.unsplash.com/600x500/?${encodeURIComponent(query)}&sig=${seed}`;
+}
+
+/* ---------------------------------------------------------
+   DATOS
+--------------------------------------------------------- */
+const CAT_STYLE = {
+  cuerpo: { color: "#22C55E", grad: "from-[#22C55E] to-[#0EA5E9]", chip: "bg-[#22C55E]" },
+  cuerda: { color: "#F97316", grad: "from-[#F97316] to-[#FACC15]", chip: "bg-[#F97316]" },
+};
+
+const EXERCISES = [
+  { id: "pushup", name: "Flexiones de pecho", cat: "cuerpo", sets: 4, reps: "12-15", points: 15, tag: "Fuerza superior", img: photo("man pushup exercise fitness", 1), desc: "Manos un poco más anchas que los hombros, baja el pecho casi hasta el suelo y empuja." },
+  { id: "squat", name: "Sentadillas", cat: "cuerpo", sets: 4, reps: "15-20", points: 15, tag: "Pierna completa", img: photo("woman squat exercise gym", 2), desc: "Pies al ancho de cadera, baja como si te sentaras en una silla, rodillas alineadas con los pies." },
+  { id: "lunge", name: "Zancadas alternas", cat: "cuerpo", sets: 3, reps: "12 por pierna", points: 18, tag: "Pierna y glúteo", img: photo("woman lunge exercise fitness", 3), desc: "Da un paso largo al frente, baja la rodilla trasera casi al suelo y vuelve al inicio." },
+  { id: "plank", name: "Plancha abdominal", cat: "cuerpo", sets: 3, reps: "30-45 seg", points: 12, tag: "Core", img: photo("plank exercise core fitness", 4), desc: "Apoya antebrazos y puntas de pie, mantén el cuerpo en línea recta, abdomen apretado." },
+  { id: "glute-bridge", name: "Puente de glúteo", cat: "cuerpo", sets: 4, reps: "15-20", points: 12, tag: "Glúteo", img: photo("glute bridge exercise woman", 5), desc: "Acostado boca arriba, rodillas flexionadas, eleva la cadera apretando los glúteos." },
+  { id: "mountain-climber", name: "Escaladores", cat: "cuerpo", sets: 3, reps: "20 por lado", points: 16, tag: "Cardio + core", img: photo("mountain climber exercise gym", 6), desc: "En posición de plancha, lleva las rodillas al pecho alternando rápido." },
+  { id: "burpee", name: "Burpees", cat: "cuerpo", sets: 3, reps: "10-12", points: 25, tag: "Quema grasa máxima", img: photo("burpee exercise workout man", 7), desc: "Sentadilla, plancha, flexión, salto explosivo arriba. Movimiento completo de cuerpo." },
+  { id: "jump-squat", name: "Sentadilla con salto", cat: "cuerpo", sets: 3, reps: "12-15", points: 20, tag: "Explosivo", img: photo("jump squat exercise athletic", 8), desc: "Baja como sentadilla normal y explota hacia arriba saltando, aterriza suave." },
+  { id: "jump-rope", name: "Saltar cuerda", cat: "cuerda", sets: 1, reps: "5 min continuo", points: 40, tag: "Cardio intenso", img: photo("jump rope exercise fitness", 9), desc: "Salta con ambos pies juntos, muñecas controlan la cuerda, codos cerca del cuerpo." },
+  { id: "high-knees-rope", name: "Rodillas altas con cuerda", cat: "cuerda", sets: 3, reps: "45 seg", points: 18, tag: "Cardio", img: photo("woman jump rope cardio", 10), desc: "Salta la cuerda elevando las rodillas a la altura de la cadera en cada paso." },
+  { id: "rope-jacks", name: "Jumping jacks con cuerda", cat: "cuerda", sets: 3, reps: "40 seg", points: 16, tag: "Cardio", img: photo("man jump rope outdoor training", 11), desc: "Abre y cierra los pies como jumping jack mientras saltas la cuerda." },
+  { id: "double-under", name: "Doble salto (double under)", cat: "cuerda", sets: 4, reps: "15-20", points: 28, tag: "Avanzado", img: photo("jump rope athlete training gym", 12), desc: "Haz pasar la cuerda dos veces bajo tus pies en un solo salto. Requiere muñeca rápida." },
+];
+
+const CATEGORIES = [
+  { id: "todos", label: "Todos" },
+  { id: "cuerpo", label: "Peso corporal", icon: Dumbbell },
+  { id: "cuerda", label: "Cuerda", icon: Activity },
+];
+
+const REWARDS = [
+  { id: "coupon", name: "Cupón deportivo", cost: 100, icon: Gift, desc: "Descuento en tienda asociada" },
+  { id: "vip3", name: "VIP 3 días", cost: 250, icon: Crown, desc: "Rutinas exclusivas y sin límites por 3 días" },
+  { id: "giftcard", name: "Gift Card", cost: 500, icon: Sparkles, desc: "Tarjeta de regalo canjeable" },
+  { id: "vip30", name: "VIP 30 días", cost: 900, icon: Crown, desc: "Acceso VIP completo por un mes" },
+];
+
+const MEDALS = [
+  { id: "m1", name: "Primer paso", need: 1, icon: Zap, desc: "Completa tu primer ejercicio" },
+  { id: "m2", name: "Constante", need: 5, icon: Flame, desc: "Completa 5 ejercicios" },
+  { id: "m3", name: "Imparable", need: 15, icon: Wind, desc: "Completa 15 ejercicios" },
+  { id: "m4", name: "Corazón de hierro", need: 30, icon: Heart, desc: "Completa 30 ejercicios" },
+];
+
+const XP_PER_LEVEL = 500;
+
+/* ---------------------------------------------------------
+   PANTALLA SPLASH
+--------------------------------------------------------- */
+function Splash({ onDone }) {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-[#0B1929] via-[#0F2A52] to-[#0B1929] flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      <div className="absolute -top-20 -left-20 w-72 h-72 bg-[#22C55E]/20 rounded-full blur-3xl" />
+      <div className="absolute -bottom-24 -right-16 w-80 h-80 bg-[#0EA5E9]/20 rounded-full blur-3xl" />
+      <div className="absolute top-1/3 right-0 w-40 h-40 bg-[#F97316]/10 rounded-full blur-3xl" />
+
+      <div className="relative z-10 flex flex-col items-center">
+        <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-[#22C55E] to-[#0EA5E9] flex items-center justify-center mb-6 shadow-2xl shadow-[#22C55E]/30">
+          <Dumbbell className="text-white" size={44} />
+        </div>
+        <h1 className="text-5xl font-black text-white tracking-tight mb-1">
+          FIT<span className="bg-gradient-to-r from-[#22C55E] to-[#0EA5E9] bg-clip-text text-transparent">GANA</span>
+        </h1>
+        <p className="text-[#7FA8D9] text-sm mb-14 text-center">Entrena, suma puntos y gana recompensas reales</p>
+
+        <button
+          onClick={onDone}
+          className="bg-gradient-to-r from-[#22C55E] to-[#0EA5E9] text-white font-black px-10 py-4 rounded-2xl text-base shadow-xl shadow-[#22C55E]/20 active:scale-95 transition-transform"
+        >
+          Empezar ahora
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------
+   APP PRINCIPAL
+--------------------------------------------------------- */
+export default function FitGana() {
+  const [splash, setSplash] = useState(true);
+  const [gender, setGender] = useState(null);
+  const [tab, setTab] = useState("inicio");
+  const [category, setCategory] = useState("todos");
+  const [points, setPoints] = useState(0);
+  const [totalCompleted, setTotalCompleted] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [completedToday, setCompletedToday] = useState({});
+  const [vipUntil, setVipUntil] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [selectedExercise, setSelectedExercise] = useState(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const level = Math.floor(points / XP_PER_LEVEL) + 1;
+  const xpInLevel = points % XP_PER_LEVEL;
+  const isVip = vipUntil && vipUntil > Date.now();
+
+  function completeExercise(ex) {
+    if (completedToday[ex.id]) {
+      setToast({ type: "info", msg: "Ya completaste este ejercicio hoy" });
+      return;
+    }
+    const wasEmpty = Object.keys(completedToday).length === 0;
+    setPoints((p) => p + ex.points);
+    setTotalCompleted((c) => c + 1);
+    setCompletedToday((c) => ({ ...c, [ex.id]: true }));
+    if (wasEmpty) setStreak((s) => s + 1);
+    setToast({ type: "success", msg: `+${ex.points} pts · ${ex.name}` });
+    setSelectedExercise(null);
+  }
+
+  function redeem(reward) {
+    if (points < reward.cost) {
+      setToast({ type: "error", msg: "Puntos insuficientes" });
+      return;
+    }
+    setPoints((p) => p - reward.cost);
+    if (reward.id === "vip3") setVipUntil(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    if (reward.id === "vip30") setVipUntil(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    setToast({ type: "success", msg: `Canjeado: ${reward.name}` });
+  }
+
+  /* ---------- SPLASH ---------- */
+  if (splash) return <Splash onDone={() => setSplash(false)} />;
+
+  /* ---------- SELECCIÓN DE GÉNERO ---------- */
+  if (!gender) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-[#0B1929] to-[#0F2A52] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Dumbbell className="text-[#22C55E]" size={28} />
+            <h1 className="text-3xl font-black text-white tracking-tight">FIT<span className="text-[#22C55E]">GANA</span></h1>
+          </div>
+          <p className="text-[#7FA8D9] mb-10 text-sm">Personaliza tu experiencia</p>
+          <p className="text-white font-semibold mb-4">¿Para quién es tu rutina?</p>
+          <div className="grid grid-cols-2 gap-4">
+            <button onClick={() => setGender("hombre")} className="bg-[#13233B] border-2 border-transparent hover:border-[#22C55E] rounded-2xl p-6 flex flex-col items-center gap-3 transition-colors">
+              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#0EA5E9] to-[#1565D8] flex items-center justify-center">
+                <User className="text-white" size={28} />
+              </div>
+              <span className="text-white font-bold">Hombre</span>
+            </button>
+            <button onClick={() => setGender("mujer")} className="bg-[#13233B] border-2 border-transparent hover:border-[#22C55E] rounded-2xl p-6 flex flex-col items-center gap-3 transition-colors">
+              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#F97316] to-[#EC4899] flex items-center justify-center">
+                <CircleUser className="text-white" size={28} />
+              </div>
+              <span className="text-white font-bold">Mujer</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- DETALLE DE EJERCICIO ---------- */
+  if (selectedExercise) {
+    const ex = selectedExercise;
+    const done = completedToday[ex.id];
+    const style = CAT_STYLE[ex.cat];
+    return (
+      <div className="min-h-screen bg-[#0B1929] pb-10">
+        <div className="relative h-72 w-full overflow-hidden">
+          <img src={ex.img} alt={ex.name} className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1929] via-[#0B1929]/20 to-[#0B1929]/40" />
+          <button onClick={() => setSelectedExercise(null)} className="absolute top-5 left-5 bg-black/40 backdrop-blur rounded-full p-2 text-white">
+            <ChevronLeft size={20} />
+          </button>
+          <span className={`absolute top-5 right-5 ${style.chip} text-white text-[11px] font-black px-3 py-1.5 rounded-full uppercase tracking-wide`}>
+            {ex.tag}
+          </span>
+        </div>
+
+        <div className="max-w-md mx-auto px-5 -mt-6 relative">
+          <h2 className="text-white text-2xl font-black mb-1">{ex.name}</h2>
+          <p className="text-[#7FA8D9] text-sm mb-5">{ex.desc}</p>
+
+          <div className="grid grid-cols-3 gap-3 mb-6">
+            <div className="bg-[#13233B] rounded-xl p-3 text-center border-t-2" style={{ borderColor: style.color }}>
+              <p className="text-white text-xl font-black">{ex.sets}</p>
+              <p className="text-[#7FA8D9] text-xs">Series</p>
+            </div>
+            <div className="bg-[#13233B] rounded-xl p-3 text-center border-t-2" style={{ borderColor: style.color }}>
+              <p className="text-white text-xl font-black">{ex.reps}</p>
+              <p className="text-[#7FA8D9] text-xs">Repeticiones</p>
+            </div>
+            <div className="bg-[#13233B] rounded-xl p-3 text-center border-t-2" style={{ borderColor: style.color }}>
+              <p className="text-white text-xl font-black">+{ex.points}</p>
+              <p className="text-[#7FA8D9] text-xs">Puntos</p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => completeExercise(ex)}
+            disabled={done}
+            className={`w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-transform active:scale-95 ${
+              done ? "bg-[#1f2937] text-[#7FA8D9]" : `bg-gradient-to-r ${style.grad} text-white shadow-lg`
+            }`}
+          >
+            {done ? <><Check size={18} /> Completado hoy</> : "Marcar como completado"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const filtered = category === "todos" ? EXERCISES : EXERCISES.filter((e) => e.cat === category);
+
+  return (
+    <div className="min-h-screen bg-[#0B1929] pb-24">
+      {/* HEADER */}
+      <div className="bg-gradient-to-br from-[#0F2A52] via-[#102A4C] to-[#0B1929] px-5 pt-6 pb-5 relative overflow-hidden">
+        <div className="absolute -top-10 -right-10 w-40 h-40 bg-[#22C55E]/10 rounded-full blur-3xl" />
+        <div className="max-w-md mx-auto relative">
+          <div className="flex items-center justify-between mb-5">
+            <h1 className="text-2xl font-black text-white tracking-tight">FIT<span className="text-[#22C55E]">GANA</span></h1>
+            <span className="flex items-center gap-1.5 bg-gradient-to-r from-[#F97316] to-[#FACC15] text-[#3a1c00] text-sm font-black px-4 py-1.5 rounded-full shadow-md">
+              <Flame size={15} /> {points} pts
+            </span>
+          </div>
+
+          <div className="bg-[#13233B]/90 backdrop-blur rounded-2xl p-4 flex items-center gap-4">
+            <div className="flex flex-col items-center justify-center bg-gradient-to-br from-[#F97316] to-[#EC4899] rounded-xl px-3 py-2 min-w-[58px]">
+              <span className="text-white text-xl font-black leading-none">{streak}</span>
+              <span className="text-white/80 text-[10px] mt-1 uppercase tracking-wide">días</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-white font-bold text-sm">{streak === 0 ? "¡Empieza hoy!" : "¡Sigue así!"}</p>
+              <p className="text-[#7FA8D9] text-xs mb-2">racha de ejercicio</p>
+              <div className="flex items-center gap-2">
+                <div className="h-1.5 flex-1 bg-[#0B1929] rounded-full overflow-hidden">
+                  <div className="h-full bg-gradient-to-r from-[#22C55E] to-[#0EA5E9] rounded-full transition-all" style={{ width: `${(xpInLevel / XP_PER_LEVEL) * 100}%` }} />
+                </div>
+                <span className="text-[#7FA8D9] text-[10px] whitespace-nowrap">{xpInLevel}/{XP_PER_LEVEL} XP · Nv {level}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-md mx-auto px-5">
+        {tab === "inicio" && (
+          <>
+            <p className="text-[#7FA8D9] text-xs font-bold uppercase tracking-wide mt-5 mb-3">Categorías</p>
+            <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
+              {CATEGORIES.map((c) => {
+                const active = category === c.id;
+                const Icon = c.icon;
+                const activeClass = c.id === "cuerda" ? "bg-gradient-to-r from-[#F97316] to-[#FACC15] border-transparent text-[#3a1c00]"
+                  : c.id === "cuerpo" ? "bg-gradient-to-r from-[#22C55E] to-[#0EA5E9] border-transparent text-white"
+                  : "bg-gradient-to-r from-[#7C3AED] to-[#EC4899] border-transparent text-white";
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => setCategory(c.id)}
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap border transition-colors ${
+                      active ? activeClass : "bg-transparent border-[#1565D8]/40 text-[#BFE4FF]"
+                    }`}
+                  >
+                    {Icon && <Icon size={14} />} {c.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="text-[#7FA8D9] text-xs font-bold uppercase tracking-wide mb-3">Ejercicios de hoy</p>
+            <div className="space-y-3">
+              {filtered.map((ex) => {
+                const done = completedToday[ex.id];
+                const style = CAT_STYLE[ex.cat];
+                return (
+                  <button
+                    key={ex.id}
+                    onClick={() => setSelectedExercise(ex)}
+                    className="w-full bg-[#13233B] rounded-2xl p-3 flex items-center gap-3 text-left border border-transparent hover:border-[#1565D8]/50 transition-colors"
+                  >
+                    <div className="relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
+                      <img src={ex.img} alt={ex.name} className="w-full h-full object-cover" />
+                      <div className={`absolute bottom-0 left-0 right-0 h-1.5 ${style.chip}`} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white font-bold text-[15px] truncate">{ex.name}</p>
+                      <p className="text-[#7FA8D9] text-xs">{ex.sets > 1 ? `${ex.sets} sets × ${ex.reps}` : ex.reps} · {ex.tag}</p>
+                    </div>
+                    {done ? (
+                      <span className="bg-[#22C55E]/15 text-[#22C55E] rounded-full p-2 flex-shrink-0"><Check size={16} /></span>
+                    ) : (
+                      <div className="text-right flex-shrink-0">
+                        <p className="text-xl font-black leading-none" style={{ color: style.color }}>{ex.points}</p>
+                        <p className="text-[#7FA8D9] text-[10px]">pts</p>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {tab === "canjear" && (
+          <div className="mt-5 space-y-3">
+            {isVip && (
+              <div className="bg-gradient-to-r from-[#F97316]/20 to-[#FACC15]/10 border border-[#F97316]/40 rounded-2xl p-4 flex items-center gap-3">
+                <Crown className="text-[#FACC15]" size={22} />
+                <div>
+                  <p className="text-white font-bold text-sm">VIP activo</p>
+                  <p className="text-[#7FA8D9] text-xs">Hasta {new Date(vipUntil).toLocaleDateString("es-ES")}</p>
+                </div>
+              </div>
+            )}
+            {REWARDS.map((r) => {
+              const Icon = r.icon;
+              const can = points >= r.cost;
+              return (
+                <div key={r.id} className="bg-[#13233B] rounded-2xl p-4 flex items-center gap-3">
+                  <div className={`p-2.5 rounded-xl ${can ? "bg-gradient-to-br from-[#F97316] to-[#FACC15]" : "bg-[#1f2937]"}`}>
+                    <Icon className={can ? "text-white" : "text-[#7FA8D9]"} size={20} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white font-bold text-sm">{r.name}</p>
+                    <p className="text-[#7FA8D9] text-xs">{r.desc}</p>
+                  </div>
+                  <button
+                    onClick={() => redeem(r)}
+                    disabled={!can}
+                    className={`px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1 ${
+                      can ? "bg-gradient-to-r from-[#22C55E] to-[#0EA5E9] text-white" 
